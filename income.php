@@ -294,6 +294,9 @@ $subscriptions = [];
       'MMM d, yyyy'
     );
 
+    require_once 'includes/payment_history.php';
+    $incHistoryMap = wallos_get_payment_history_map($db, $userId)['income'] ?? [];
+
     $print = [];
     foreach ($incomes as $income) {
       if ($income['inactive'] == 1 && isset($settings['hideDisabledSubscriptions']) && $settings['hideDisabledSubscriptions'] === 'true') {
@@ -329,7 +332,7 @@ $subscriptions = [];
       $print[$id]['sort_price'] = getSortPrice($income['price'], $currencyId, $mainCurrencyId, $cycle, $frequency, $settings, $db);
       $print[$id]['progress'] = getSubscriptionProgress($cycle, $frequency, $income['next_payment']);
       $print[$id]['inactive'] = $income['inactive'];
-      $print[$id]['received_this_cycle'] = isIncomeReceived($income['paid_at'] ?? null, $cycle, $frequency, $income['next_payment'], $income['auto_renew'] ?? 1);
+      $print[$id]['received_this_cycle'] = wallos_is_entity_paid_for_next_payment($income, 'income', $incHistoryMap[(int) $id] ?? []);
       $print[$id]['url'] = $income['url'];
       $print[$id]['notes'] = $income['notes'];
       $print[$id]['replacement_income_id'] = $income['replacement_income_id'];

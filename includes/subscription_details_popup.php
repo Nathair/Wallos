@@ -95,6 +95,13 @@ require_once __DIR__ . '/getdbkeys.php';
       <dd id="details-replacement"></dd>
     </div>
   </dl>
+  <div class="details-history hide" id="details-history-section">
+    <div class="details-history-header">
+      <span class="details-history-title" id="details-history-title"><?= translate('payment_history', $i18n) ?></span>
+      <span class="details-history-hint"><?= translate('click_cycle_to_toggle', $i18n) ?></span>
+    </div>
+    <div class="details-history-list" id="details-history-list"></div>
+  </div>
   <div class="details-notes hide" id="details-notes-item">
     <i class="fa-solid fa-note-sticky"></i>
     <div id="details-notes"></div>
@@ -130,7 +137,17 @@ $detailsLookups = [
     'none' => translate('none', $i18n),
     'paid' => translate('paid', $i18n),
     'received' => translate('received', $i18n),
+    'overdue' => translate('overdue', $i18n),
+    'pending' => translate('pending', $i18n),
     'pending_confirmation' => translate('pending_confirmation', $i18n),
+    'payment_history' => translate('payment_history', $i18n),
+    'income_history' => translate('income_history', $i18n),
+    'occurrence_payment_label' => translate('occurrence_payment_date', $i18n),
+    'occurrence_income_label' => translate('occurrence_income_date', $i18n),
+    'click_to_mark_paid' => translate('click_to_mark_paid', $i18n),
+    'click_to_unmark_paid' => translate('click_to_unmark_paid', $i18n),
+    'click_to_mark_received' => translate('click_to_mark_received', $i18n),
+    'click_to_unmark_received' => translate('click_to_unmark_received', $i18n),
     'auto_credit_on_date' => translate('auto_credit_on_date', $i18n),
     'manual_confirmation' => translate('manual_confirmation', $i18n),
     'next_payment_label' => translate('next_payment', $i18n),

@@ -211,3 +211,18 @@ select {
     --success-color: #22C55E;
     --success-color-rgb: 34, 197, 94;
 }
+
+.calendar .calendar-event.is-overdue {
+    border-color: rgba(248, 113, 113, 0.55);
+    border-left-color: #F87171;
+    background-color: rgba(239, 68, 68, 0.16);
+}
+
+.calendar-event-status-toggle.is-overdue,
+.details-history-pill.is-overdue {
+    color: #FCA5A5;
+}
+
+.calendar-filter-chip.has-pending:not(.active) {
+    border-color: rgba(248, 113, 113, 0.55);
+}

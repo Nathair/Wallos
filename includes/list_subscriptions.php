@@ -70,8 +70,11 @@ if (!function_exists('getPaymentCycleDays')) {
 if (!function_exists('isPaidThisCycle')) {
     function isPaidThisCycle($paidAt, $cycle, $frequency, $nextPayment)
     {
-        if (!$paidAt || $cycle === 5) {
+        if (!$paidAt) {
             return false;
+        }
+        if ((int) $cycle === 5) {
+            return true;
         }
 
         $paidDate = new DateTime($paidAt);
@@ -405,7 +408,7 @@ function printSubscriptions($subscriptions, $sort, $categories, $folders, $membe
                         </button>
                         <?php
                     }
-                    if (!$subscription['one_time'] && !$subscription['inactive'] && empty($subscription['paid_this_cycle'])) {
+                    if (!$subscription['inactive'] && empty($subscription['paid_this_cycle'])) {
                         ?>
                         <button class="mobile-action-paid" onClick="markAsPaid(event, <?= $subscription['id'] ?>)">
                             <?php include $imagePath . "images/siteicons/svg/mobile-menu/paid.php"; ?>
@@ -536,7 +539,7 @@ function printSubscriptions($subscriptions, $sort, $categories, $folders, $membe
                             </li>
                             <?php
                         }
-                        if (!$subscription['one_time'] && !$subscription['inactive']) {
+                        if (!$subscription['inactive']) {
                             if (empty($subscription['paid_this_cycle'])) {
                             ?>
                             <li class="mark-paid" title="<?= translate('mark_as_paid', $i18n) ?>"

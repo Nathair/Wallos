@@ -24,6 +24,13 @@ $categoriesStmt->bindParam(':subscriptionId', $subscriptionId, SQLITE3_INTEGER);
 $categoriesStmt->bindParam(':userId', $userId, SQLITE3_INTEGER);
 $categoriesStmt->execute();
 
+if ($db->querySingle("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='payment_history'") > 0) {
+    $historyStmt = $db->prepare("DELETE FROM payment_history WHERE entity_type = 'subscription' AND entity_id = :subscriptionId AND user_id = :userId");
+    $historyStmt->bindParam(':subscriptionId', $subscriptionId, SQLITE3_INTEGER);
+    $historyStmt->bindParam(':userId', $userId, SQLITE3_INTEGER);
+    $historyStmt->execute();
+}
+
 $deleteQuery = "DELETE FROM subscriptions WHERE id = :subscriptionId AND user_id = :userId";
 $deleteStmt = $db->prepare($deleteQuery);
 $deleteStmt->bindParam(':subscriptionId', $subscriptionId, SQLITE3_INTEGER);

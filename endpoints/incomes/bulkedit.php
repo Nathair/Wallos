@@ -87,6 +87,12 @@ if (isset($updates[$action])) {
         $stmt->execute();
     }
 
+    if ($db->querySingle("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='payment_history'") > 0) {
+        $stmt = $db->prepare("DELETE FROM payment_history WHERE entity_type = 'income' AND entity_id IN ($idList) AND user_id = :userId");
+        $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
+        $stmt->execute();
+    }
+
     $stmt = $db->prepare("DELETE FROM incomes WHERE id IN ($idList) AND user_id = :userId");
     $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
     if (!$stmt->execute()) {

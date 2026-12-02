@@ -15,9 +15,16 @@ function refreshReceivedIncome(id, event, action) {
   }
 }
 
-function markAsPaid(event, id) {
-  event.stopPropagation();
-  event.preventDefault();
+function markAsPaid(event, id, dueDate = null, onSuccess = null) {
+  if (event) {
+    event.stopPropagation();
+    event.preventDefault();
+  }
+
+  const payload = { id: id };
+  if (dueDate) {
+    payload.due_date = dueDate;
+  }
 
   fetch("endpoints/subscription/mark_paid.php", {
     method: "POST",
@@ -25,7 +32,7 @@ function markAsPaid(event, id) {
       "Content-Type": "application/json",
       "X-CSRF-Token": window.csrfToken,
     },
-    body: JSON.stringify({ id: id }),
+    body: JSON.stringify(payload),
   })
     .then((response) => {
       if (!response.ok) {
@@ -35,7 +42,11 @@ function markAsPaid(event, id) {
     })
     .then((data) => {
       if (data.success) {
-        refreshPaidSubscription(data.id, event, "mark_paid");
+        if (typeof onSuccess === "function") {
+          onSuccess(data);
+        } else {
+          refreshPaidSubscription(data.id, event, "mark_paid");
+        }
         showSuccessMessage(decodeURI(data.message));
       } else {
         showErrorMessage(data.message || translate("error"));
@@ -46,9 +57,16 @@ function markAsPaid(event, id) {
     });
 }
 
-function unmarkPaid(event, id) {
-  event.stopPropagation();
-  event.preventDefault();
+function unmarkPaid(event, id, dueDate = null, onSuccess = null) {
+  if (event) {
+    event.stopPropagation();
+    event.preventDefault();
+  }
+
+  const payload = { id: id };
+  if (dueDate) {
+    payload.due_date = dueDate;
+  }
 
   fetch("endpoints/subscription/unmark_paid.php", {
     method: "POST",
@@ -56,7 +74,7 @@ function unmarkPaid(event, id) {
       "Content-Type": "application/json",
       "X-CSRF-Token": window.csrfToken,
     },
-    body: JSON.stringify({ id: id }),
+    body: JSON.stringify(payload),
   })
     .then((response) => {
       if (!response.ok) {
@@ -66,7 +84,11 @@ function unmarkPaid(event, id) {
     })
     .then((data) => {
       if (data.success) {
-        refreshPaidSubscription(data.id, event, "unmark_paid");
+        if (typeof onSuccess === "function") {
+          onSuccess(data);
+        } else {
+          refreshPaidSubscription(data.id, event, "unmark_paid");
+        }
         showSuccessMessage(decodeURI(data.message));
       } else {
         showErrorMessage(data.message || translate("error"));
@@ -77,9 +99,16 @@ function unmarkPaid(event, id) {
     });
 }
 
-function markIncomeReceived(event, id) {
-  event.stopPropagation();
-  event.preventDefault();
+function markIncomeReceived(event, id, dueDate = null, onSuccess = null) {
+  if (event) {
+    event.stopPropagation();
+    event.preventDefault();
+  }
+
+  const payload = { id: id };
+  if (dueDate) {
+    payload.due_date = dueDate;
+  }
 
   fetch("endpoints/income/mark_received.php", {
     method: "POST",
@@ -87,7 +116,7 @@ function markIncomeReceived(event, id) {
       "Content-Type": "application/json",
       "X-CSRF-Token": window.csrfToken,
     },
-    body: JSON.stringify({ id: id }),
+    body: JSON.stringify(payload),
   })
     .then((response) => {
       if (!response.ok) {
@@ -97,7 +126,11 @@ function markIncomeReceived(event, id) {
     })
     .then((data) => {
       if (data.success) {
-        refreshReceivedIncome(data.id, event, "mark_received");
+        if (typeof onSuccess === "function") {
+          onSuccess(data);
+        } else {
+          refreshReceivedIncome(data.id, event, "mark_received");
+        }
         showSuccessMessage(decodeURI(data.message));
       } else {
         showErrorMessage(data.message || translate("error"));
@@ -108,9 +141,16 @@ function markIncomeReceived(event, id) {
     });
 }
 
-function unmarkIncomeReceived(event, id) {
-  event.stopPropagation();
-  event.preventDefault();
+function unmarkIncomeReceived(event, id, dueDate = null, onSuccess = null) {
+  if (event) {
+    event.stopPropagation();
+    event.preventDefault();
+  }
+
+  const payload = { id: id };
+  if (dueDate) {
+    payload.due_date = dueDate;
+  }
 
   fetch("endpoints/income/unmark_received.php", {
     method: "POST",
@@ -118,7 +158,7 @@ function unmarkIncomeReceived(event, id) {
       "Content-Type": "application/json",
       "X-CSRF-Token": window.csrfToken,
     },
-    body: JSON.stringify({ id: id }),
+    body: JSON.stringify(payload),
   })
     .then((response) => {
       if (!response.ok) {
@@ -128,7 +168,11 @@ function unmarkIncomeReceived(event, id) {
     })
     .then((data) => {
       if (data.success) {
-        refreshReceivedIncome(data.id, event, "unmark_received");
+        if (typeof onSuccess === "function") {
+          onSuccess(data);
+        } else {
+          refreshReceivedIncome(data.id, event, "unmark_received");
+        }
         showSuccessMessage(decodeURI(data.message));
       } else {
         showErrorMessage(data.message || translate("error"));
@@ -140,8 +184,10 @@ function unmarkIncomeReceived(event, id) {
 }
 
 function renewIncomeAction(event, id) {
-  event.stopPropagation();
-  event.preventDefault();
+  if (event) {
+    event.stopPropagation();
+    event.preventDefault();
+  }
 
   fetch("endpoints/income/renew.php", {
     method: "POST",

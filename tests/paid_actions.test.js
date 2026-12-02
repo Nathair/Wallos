@@ -88,3 +88,47 @@ for (const action of Object.keys(incomeActionEndpoints)) {
     });
   }
 }
+
+test('markAsPaid forwards optional due_date and invokes custom onSuccess callback without reloading', async () => {
+  let request, callbackData = null, reloads = 0;
+  const successes = [];
+  const context = {
+    fetch: async (url, options) => {
+      request = { url, options };
+      return { ok: true, json: async () => ({ success: true, id: 17, due_date: '2026-11-15', status: 'paid', message: 'Saved' }) };
+    },
+    window: { csrfToken: 'csrf', location: { reload: () => reloads++ } },
+    showSuccessMessage: message => successes.push(message),
+    showErrorMessage: () => assert.fail('must not fail'),
+    translate: key => key,
+  };
+  vm.runInNewContext(source, context);
+  context.markAsPaid({ stopPropagation() {}, preventDefault() {} }, 17, '2026-11-15', data => { callbackData = data; });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(request.url, 'endpoints/subscription/mark_paid.php');
+  assert.deepEqual(JSON.parse(request.options.body), { id: 17, due_date: '2026-11-15' });
+  assert.equal(reloads, 0);
+  assert.equal(callbackData.due_date, '2026-11-15');
+  assert.deepEqual(successes, ['Saved']);
+});
+
+test('unmarkIncomeReceived forwards optional due_date and refreshes when no callback is provided', async () => {
+  let request, reloads = 0;
+  const context = {
+    fetch: async (url, options) => {
+      request = { url, options };
+      return { ok: true, json: async () => ({ success: true, id: 23, due_date: '2026-12-05', status: 'pending', message: 'Saved' }) };
+    },
+    window: { csrfToken: 'csrf', location: { reload: () => reloads++ } },
+    showSuccessMessage: () => {},
+    showErrorMessage: () => assert.fail('must not fail'),
+    translate: key => key,
+  };
+  vm.runInNewContext(source, context);
+  context.unmarkIncomeReceived({ stopPropagation() {}, preventDefault() {} }, 23, '2026-12-05');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(request.url, 'endpoints/income/unmark_received.php');
+  assert.deepEqual(JSON.parse(request.options.body), { id: 23, due_date: '2026-12-05' });
+  assert.equal(reloads, 1);
+});
+

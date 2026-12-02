@@ -154,6 +154,8 @@ if ($result) {
     }
 }
 
+require_once '../../includes/payment_history.php';
+$incHistoryMap = wallos_get_payment_history_map($db, $userId)['income'] ?? [];
 $payersByIncome = getPayersByIncome($db, $incomes);
 $categoriesByIncome = getCategoriesByIncome($db, $incomes);
 $paidStatusFilter = isset($_GET['paidStatus']) && in_array($_GET['paidStatus'], ['paid', 'unpaid']) ? $_GET['paidStatus'] : '';
@@ -165,7 +167,7 @@ foreach ($incomes as $income) {
     }
     $cycle = $income['cycle'];
     $frequency = $income['frequency'];
-    $receivedThisCycle = isIncomeReceived($income['paid_at'] ?? null, $cycle, $frequency, $income['next_payment'], $income['auto_renew'] ?? 1);
+    $receivedThisCycle = wallos_is_entity_paid_for_next_payment($income, 'income', $incHistoryMap[(int) $income['id']] ?? []);
     if ($paidStatusFilter === 'paid' && !$receivedThisCycle) {
         continue;
     }

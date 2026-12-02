@@ -181,6 +181,8 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
     }
   }
 
+  require_once '../../includes/payment_history.php';
+  $subHistoryMap = wallos_get_payment_history_map($db, $userId)['subscription'] ?? [];
   $payersBySubscription = getPayersBySubscription($db, $subscriptions);
   $categoriesBySubscription = getCategoriesBySubscription($db, $subscriptions);
   $paidStatusFilter = isset($_GET['paidStatus']) && in_array($_GET['paidStatus'], ['paid', 'unpaid']) ? $_GET['paidStatus'] : '';
@@ -191,7 +193,7 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
     }
     $cycle = $subscription['cycle'];
     $frequency = $subscription['frequency'];
-    $paidThisCycle = isPaidThisCycle($subscription['paid_at'] ?? null, $cycle, $frequency, $subscription['next_payment']);
+    $paidThisCycle = wallos_is_entity_paid_for_next_payment($subscription, 'subscription', $subHistoryMap[(int) $subscription['id']] ?? []);
     if ($paidStatusFilter === 'paid' && !$paidThisCycle) {
       continue;
     }

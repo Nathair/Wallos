@@ -1,12 +1,17 @@
 let currentDetailsId = null;
+let currentDetailsIsIncome = false;
+let currentDetailsDueDate = null;
+let detailsHistoryDirty = false;
 
-function showSubscriptionDetails(event, id) {
+function showSubscriptionDetails(event, id, dueDate = null) {
   const card = document.querySelector(`.subscription:not(.income-card)[data-id="${id}"]`);
-  if (card && card.classList.contains('flipped')) {
+  if (!dueDate && card && card.classList.contains('flipped')) {
     card.classList.remove('flipped');
     return;
   }
-  const url = `endpoints/subscription/get.php?id=${id}`;
+  const url = dueDate
+    ? `endpoints/subscription/get.php?id=${id}&due_date=${encodeURIComponent(dueDate)}`
+    : `endpoints/subscription/get.php?id=${id}`;
   fetch(url)
     .then((response) => {
       if (response.ok) {
@@ -18,7 +23,7 @@ function showSubscriptionDetails(event, id) {
       if (!data || data.error || data === "Error") {
         showErrorMessage(translate('failed_to_load_subscription'));
       } else {
-        renderSubscriptionDetails(data, false);
+        renderSubscriptionDetails(data, false, dueDate);
       }
     })
     .catch((error) => {
@@ -27,13 +32,15 @@ function showSubscriptionDetails(event, id) {
     });
 }
 
-function showIncomeDetails(event, id) {
+function showIncomeDetails(event, id, dueDate = null) {
   const card = document.querySelector(`.subscription.income-card[data-id="${id}"]`);
-  if (card && card.classList.contains('flipped')) {
+  if (!dueDate && card && card.classList.contains('flipped')) {
     card.classList.remove('flipped');
     return;
   }
-  const url = `endpoints/income/get.php?id=${id}`;
+  const url = dueDate
+    ? `endpoints/income/get.php?id=${id}&due_date=${encodeURIComponent(dueDate)}`
+    : `endpoints/income/get.php?id=${id}`;
   fetch(url)
     .then((response) => {
       if (response.ok) {
@@ -45,7 +52,7 @@ function showIncomeDetails(event, id) {
       if (!data || data.error || data === "Error") {
         showErrorMessage(translate('failed_to_load_income'));
       } else {
-        renderSubscriptionDetails(data, true);
+        renderSubscriptionDetails(data, true, dueDate);
       }
     })
     .catch((error) => {
@@ -157,10 +164,31 @@ function detailsAddChip(container, text, style) {
   container.appendChild(chip);
 }
 
-function renderSubscriptionDetails(subscription, isIncome = false) {
+function detailsFormatCycleDate(dateString, cycle) {
+  if (!dateString) {
+    return "";
+  }
+  const date = new Date(dateString + "T00:00:00");
+  if (isNaN(date)) {
+    return dateString;
+  }
+  const options = Number(cycle) === 3 || Number(cycle) === 4
+    ? { month: 'short', year: 'numeric' }
+    : { day: 'numeric', month: 'short' };
+  try {
+    return date.toLocaleDateString(detailsLocale(), options);
+  } catch (e) {
+    return date.toLocaleDateString('en', options);
+  }
+}
+
+function renderSubscriptionDetails(subscription, isIncome = false, requestedDueDate = null) {
   const lookups = window.subscriptionLookups;
   const strings = lookups.i18n;
   currentDetailsId = subscription.id;
+  currentDetailsIsIncome = isIncome;
+  const occurrenceDate = requestedDueDate || subscription.occurrence_date || subscription.next_payment || null;
+  currentDetailsDueDate = occurrenceDate;
 
   const logoContainer = document.querySelector('#details-logo');
   logoContainer.innerHTML = "";
@@ -199,14 +227,26 @@ function renderSubscriptionDetails(subscription, isIncome = false) {
   const chips = document.querySelector('#details-chips');
   chips.innerHTML = "";
   const isOneTime = Number(subscription.cycle) === 5;
+  const occurrenceStatus = subscription.occurrence_status
+    || (isIncome
+      ? (detailsIsIncomeReceived(subscription) ? 'paid' : 'pending')
+      : ((typeof subscription.paid_this_cycle === 'boolean' ? subscription.paid_this_cycle : detailsIsPaidThisCycle(subscription)) ? 'paid' : 'pending'));
+  const isPaid = occurrenceStatus === 'paid';
+  const isOverdue = occurrenceStatus === 'overdue';
+
   if (subscription.inactive) {
     detailsAddChip(chips, strings.inactive, 'warn');
   }
 
   if (isIncome) {
-    const received = !subscription.inactive && detailsIsIncomeReceived(subscription);
-    if (!subscription.inactive) {
-      detailsAddChip(chips, received ? (strings.received || 'Received') : (strings.pending_confirmation || 'Expected'), received ? 'ok' : 'manual');
+    if (!subscription.inactive || requestedDueDate) {
+      if (isPaid) {
+        detailsAddChip(chips, strings.received || 'Received', 'ok');
+      } else if (isOverdue) {
+        detailsAddChip(chips, strings.overdue || 'Overdue', 'warn');
+      } else {
+        detailsAddChip(chips, strings.pending_confirmation || strings.pending || 'Expected', 'manual');
+      }
     }
     if (isOneTime) {
       detailsAddChip(chips, strings.one_time, 'muted');
@@ -221,8 +261,14 @@ function renderSubscriptionDetails(subscription, isIncome = false) {
       detailsAddChip(chips, strings.manual_renewal, 'manual');
     }
   } else {
-    if (!isOneTime && !subscription.inactive && detailsIsPaidThisCycle(subscription)) {
-      detailsAddChip(chips, strings.paid || 'Paid', 'ok');
+    if (!subscription.inactive || requestedDueDate) {
+      if (isPaid) {
+        detailsAddChip(chips, strings.paid || 'Paid', 'ok');
+      } else if (isOverdue) {
+        detailsAddChip(chips, strings.overdue || 'Overdue', 'warn');
+      } else if (requestedDueDate || isOneTime) {
+        detailsAddChip(chips, strings.pending || 'Pending', 'muted');
+      }
     }
     if (isOneTime) {
       detailsAddChip(chips, strings.one_time, 'muted');
@@ -249,9 +295,14 @@ function renderSubscriptionDetails(subscription, isIncome = false) {
     progressBar.style.width = progress + "%";
   }
 
+  const isViewingSpecificOccurrence = Boolean(requestedDueDate && requestedDueDate !== subscription.next_payment);
   const nextPaymentLabel = document.querySelector('#details-next-payment-label');
   if (nextPaymentLabel) {
-    if (isIncome) {
+    if (isViewingSpecificOccurrence) {
+      nextPaymentLabel.textContent = isIncome
+        ? (strings.occurrence_income_label || strings.income_date_label || strings.next_payment_label)
+        : (strings.occurrence_payment_label || strings.next_payment_label || '');
+    } else if (isIncome) {
       nextPaymentLabel.textContent = isOneTime
         ? (strings.income_date_label || strings.next_payment_label)
         : (strings.next_income_label || strings.next_payment_label);
@@ -272,7 +323,7 @@ function renderSubscriptionDetails(subscription, isIncome = false) {
     cancelLabel.textContent = isIncome ? (strings.end_date_notification || strings.cancellation_notification) : (strings.cancellation_notification || '');
   }
 
-  document.querySelector('#details-next-payment').textContent = detailsFormatDate(subscription.next_payment);
+  document.querySelector('#details-next-payment').textContent = detailsFormatDate(occurrenceDate || subscription.next_payment);
   document.querySelector('#details-start-date').textContent = detailsFormatDate(subscription.start_date) || strings.none;
   const categoryIds = subscription.category_ids && subscription.category_ids.length > 0 ? subscription.category_ids : [subscription.category_id];
   document.querySelector('#details-category').textContent = categoryIds.map(id => lookups.categories[id]).filter(Boolean).join(', ') || strings.none;
@@ -358,8 +409,7 @@ function renderSubscriptionDetails(subscription, isIncome = false) {
   const unmarkPaidButton = document.querySelector('#details-unmark-paid-button');
 
   if (isIncome) {
-    const canToggleReceived = !subscription.inactive;
-    const received = detailsIsIncomeReceived(subscription);
+    const canToggleReceived = !subscription.inactive || Boolean(requestedDueDate);
     const canRenewManualIncome = !isOneTime && !subscription.auto_renew && !subscription.inactive;
 
     if (renewIncomeButton) {
@@ -379,20 +429,20 @@ function renderSubscriptionDetails(subscription, isIncome = false) {
     unmarkPaidButton.title = strings.mark_as_unreceived || '';
     unmarkPaidButton.setAttribute('aria-label', strings.mark_as_unreceived || '');
 
-    if (canToggleReceived && !received) {
+    if (canToggleReceived && !isPaid) {
       markPaidButton.classList.remove('hide');
       markPaidButton.onclick = function (e) {
-        markIncomeReceived(e, subscription.id);
+        markIncomeReceived(e, subscription.id, occurrenceDate);
         closeSubscriptionDetails();
       };
     } else {
       markPaidButton.classList.add('hide');
     }
 
-    if (canToggleReceived && received) {
+    if (canToggleReceived && isPaid) {
       unmarkPaidButton.classList.remove('hide');
       unmarkPaidButton.onclick = function (e) {
-        unmarkIncomeReceived(e, subscription.id);
+        unmarkIncomeReceived(e, subscription.id, occurrenceDate);
         closeSubscriptionDetails();
       };
     } else {
@@ -406,27 +456,26 @@ function renderSubscriptionDetails(subscription, isIncome = false) {
     if (renewIncomeButton) {
       renewIncomeButton.classList.add('hide');
     }
-    const canTogglePaid = !isOneTime && !subscription.inactive;
-    const paidThisCycle = detailsIsPaidThisCycle(subscription);
+    const canTogglePaid = !subscription.inactive || Boolean(requestedDueDate);
     markPaidButton.title = strings.mark_as_paid || '';
     markPaidButton.setAttribute('aria-label', strings.mark_as_paid || '');
     unmarkPaidButton.title = strings.mark_as_unpaid || '';
     unmarkPaidButton.setAttribute('aria-label', strings.mark_as_unpaid || '');
 
-    if (canTogglePaid && !paidThisCycle) {
+    if (canTogglePaid && !isPaid) {
       markPaidButton.classList.remove('hide');
       markPaidButton.onclick = function (e) {
-        markAsPaid(e, subscription.id);
+        markAsPaid(e, subscription.id, occurrenceDate);
         closeSubscriptionDetails();
       };
     } else {
       markPaidButton.classList.add('hide');
     }
 
-    if (canTogglePaid && paidThisCycle) {
+    if (canTogglePaid && isPaid) {
       unmarkPaidButton.classList.remove('hide');
       unmarkPaidButton.onclick = function (e) {
-        unmarkPaid(e, subscription.id);
+        unmarkPaid(e, subscription.id, occurrenceDate);
         closeSubscriptionDetails();
       };
     } else {
@@ -438,16 +487,101 @@ function renderSubscriptionDetails(subscription, isIncome = false) {
     };
   }
 
+  // Render mini payment / income cycle history (last 6 cycles)
+  const historySection = document.querySelector('#details-history-section');
+  const historyList = document.querySelector('#details-history-list');
+  const historyTitle = document.querySelector('#details-history-title');
+  if (historySection && historyList) {
+    const recentHistory = Array.isArray(subscription.recent_history) ? subscription.recent_history : [];
+    if (recentHistory.length > 0) {
+      historySection.classList.remove('hide');
+      if (historyTitle) {
+        historyTitle.textContent = isIncome
+          ? (strings.income_history || 'Income History')
+          : (strings.payment_history || 'Payment History');
+      }
+      historyList.innerHTML = "";
+      recentHistory.forEach((item) => {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = `details-history-pill is-${item.status}` + (item.is_current ? ' is-current' : '');
+        const itemIsPaid = item.status === 'paid';
+        pill.title = isIncome
+          ? (itemIsPaid ? (strings.click_to_unmark_received || strings.mark_as_unreceived) : (strings.click_to_mark_received || strings.mark_as_received))
+          : (itemIsPaid ? (strings.click_to_unmark_paid || strings.mark_as_unpaid) : (strings.click_to_mark_paid || strings.mark_as_paid));
+
+        const icon = document.createElement('i');
+        if (item.status === 'paid') {
+          icon.className = 'fa-solid fa-check';
+        } else if (item.status === 'overdue') {
+          icon.className = 'fa-solid fa-exclamation';
+        } else {
+          icon.className = 'fa-regular fa-circle';
+        }
+
+        const label = document.createElement('span');
+        label.textContent = detailsFormatCycleDate(item.due_date, subscription.cycle);
+
+        pill.appendChild(icon);
+        pill.appendChild(label);
+
+        pill.onclick = function (e) {
+          const reloadDetails = () => {
+            detailsHistoryDirty = true;
+            if (isIncome) {
+              showIncomeDetails(null, subscription.id, item.due_date);
+            } else {
+              showSubscriptionDetails(null, subscription.id, item.due_date);
+            }
+          };
+
+          if (isIncome) {
+            if (itemIsPaid) {
+              unmarkIncomeReceived(e, subscription.id, item.due_date, reloadDetails);
+            } else {
+              markIncomeReceived(e, subscription.id, item.due_date, reloadDetails);
+            }
+          } else {
+            if (itemIsPaid) {
+              unmarkPaid(e, subscription.id, item.due_date, reloadDetails);
+            } else {
+              markAsPaid(e, subscription.id, item.due_date, reloadDetails);
+            }
+          }
+        };
+
+        historyList.appendChild(pill);
+      });
+    } else {
+      historySection.classList.add('hide');
+      historyList.innerHTML = "";
+    }
+  }
+
   document.querySelector('#subscription-details').classList.add('is-open');
   document.querySelector('#details-backdrop').classList.add('is-open');
   document.body.classList.add('details-open');
 }
 
 function closeSubscriptionDetails() {
+  const shouldRefresh = detailsHistoryDirty;
+  const wasIncome = currentDetailsIsIncome;
+  detailsHistoryDirty = false;
   currentDetailsId = null;
+  currentDetailsDueDate = null;
   document.querySelector('#subscription-details').classList.remove('is-open');
   document.querySelector('#details-backdrop').classList.remove('is-open');
   document.body.classList.remove('details-open');
+
+  if (shouldRefresh) {
+    if (wasIncome && typeof fetchIncomes === 'function') {
+      fetchIncomes();
+    } else if (!wasIncome && typeof fetchSubscriptions === 'function') {
+      fetchSubscriptions();
+    } else {
+      window.location.reload();
+    }
+  }
 }
 
 document.addEventListener('DOMContentLoaded', function () {

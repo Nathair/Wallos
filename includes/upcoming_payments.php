@@ -88,8 +88,11 @@ if (!function_exists('getPaymentCycleDays')) {
 if (!function_exists('isPaidThisCycle')) {
     function isPaidThisCycle($paidAt, $cycle, $frequency, $nextPayment)
     {
-        if (!$paidAt || $cycle === 5) {
+        if (!$paidAt) {
             return false;
+        }
+        if ((int) $cycle === 5) {
+            return true;
         }
 
         $paidDate = new DateTime($paidAt);
@@ -141,10 +144,14 @@ function get_upcoming_payments($db, $userId, $limit)
     $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
     $result = $stmt->execute();
 
+    require_once __DIR__ . '/payment_history.php';
+    $historyMap = wallos_get_payment_history_map($db, $userId);
+    $subHistoryMap = $historyMap['subscription'] ?? [];
+
     $subscriptions = [];
     while ($result && ($row = $result->fetchArray(SQLITE3_ASSOC))) {
         // Skip subscriptions already marked as paid for the current cycle.
-        if (isPaidThisCycle($row['paid_at'] ?? null, $row['cycle'], $row['frequency'], $row['next_payment'])) {
+        if (wallos_is_entity_paid_for_next_payment($row, 'subscription', $subHistoryMap[(int) $row['id']] ?? [])) {
             continue;
         }
         $subscriptions[] = $row;

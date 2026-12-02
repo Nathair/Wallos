@@ -5256,6 +5256,322 @@ body.dark .income-status-pill.pending {
   background-color: rgba(var(--success-color-rgb), 0.2);
 }
 
+/* Calendar month/year picker */
+.calendar-month-picker-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.calendar-heading-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 4px 10px 4px 4px;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.calendar-heading-btn:hover {
+  background-color: var(--surface-hover, rgba(0, 0, 0, 0.04));
+  border-color: var(--box-border-color);
+}
+
+.calendar-heading-btn h2 {
+  margin: 0;
+}
+
+.calendar-heading-caret {
+  font-size: 13px;
+  color: var(--text-muted);
+  transition: transform 0.15s ease;
+}
+
+.calendar-heading-btn[aria-expanded="true"] .calendar-heading-caret {
+  transform: rotate(180deg);
+}
+
+.calendar-month-picker {
+  display: none;
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 40;
+  min-width: 240px;
+  padding: 12px;
+  background-color: var(--box-background-color);
+  border: 1px solid var(--box-border-color);
+  border-radius: 10px;
+  box-shadow: var(--shadow-pop, 0 8px 24px rgba(0, 0, 0, 0.16));
+}
+
+.calendar-month-picker.is-open {
+  display: block;
+}
+
+.calendar-month-picker-fields {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.calendar-month-picker-fields select {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 26px 6px 10px;
+  font-size: 13px;
+}
+
+.calendar-month-picker-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Calendar filter chips */
+.calendar-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.calendar-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--box-border-color);
+  background-color: var(--box-background-color);
+  color: var(--text-color);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.calendar-filter-chip:hover {
+  background-color: var(--surface-hover, rgba(0, 0, 0, 0.04));
+}
+
+.calendar-filter-chip.active {
+  background-color: var(--main-color);
+  border-color: var(--main-color);
+  color: #ffffff;
+}
+
+.calendar-filter-chip.has-pending:not(.active) {
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.calendar-filter-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background-color: rgba(var(--text-color-rgb, 0, 0, 0), 0.08);
+}
+
+.calendar-filter-chip.active .calendar-filter-count {
+  background-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.calendar .calendar-event.calendar-event-hidden {
+  display: none;
+}
+
+/* Calendar event visual statuses & 1-click status toggle */
+.calendar .calendar-event {
+  border: 1px solid transparent;
+  border-left-width: 3px;
+  border-left-color: transparent;
+  transition: background-color 0.15s ease, opacity 0.15s ease, border-color 0.15s ease;
+}
+
+.calendar .calendar-event.is-paid {
+  opacity: 0.72;
+  border-left-color: var(--success-color);
+  background-color: rgba(var(--main-color-rgb), 0.07);
+}
+
+.calendar .calendar-event.is-paid:hover {
+  opacity: 0.92;
+  background-color: rgba(var(--main-color-rgb), 0.14);
+}
+
+.calendar .calendar-event.income-event.is-paid {
+  border-left-color: var(--success-color);
+  background-color: rgba(var(--success-color-rgb), 0.08);
+}
+
+.calendar .calendar-event.income-event.is-paid:hover {
+  background-color: rgba(var(--success-color-rgb), 0.16);
+}
+
+.calendar .calendar-event.is-overdue {
+  border-color: rgba(239, 68, 68, 0.48);
+  border-left-color: #ef4444;
+  background-color: rgba(239, 68, 68, 0.1);
+}
+
+.calendar .calendar-event.is-overdue:hover {
+  background-color: rgba(239, 68, 68, 0.18);
+}
+
+.calendar .calendar-event.is-archived {
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+.calendar-event-status-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 10px;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.calendar-event-status-toggle:hover {
+  transform: scale(1.15);
+  background-color: rgba(var(--text-color-rgb, 0, 0, 0), 0.1);
+}
+
+.calendar-event-status-toggle.is-paid {
+  background-color: rgba(var(--success-color-rgb), 0.18);
+  color: var(--success-color);
+}
+
+.calendar-event-status-toggle.is-overdue {
+  background-color: rgba(239, 68, 68, 0.18);
+  color: #ef4444;
+}
+
+.calendar-event-status-toggle.is-pending {
+  opacity: 0.7;
+}
+
+.calendar-event-status-toggle.is-pending:hover {
+  opacity: 1;
+  color: var(--success-color);
+}
+
+.calendar-monthly-stats .statistic span.paid-value {
+  color: var(--success-color);
+}
+
+/* Details popup mini payment/income history */
+.details-history {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--box-border-color);
+}
+
+.details-history-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.details-history-title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.details-history-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.details-history-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.details-history-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--box-border-color);
+  background-color: var(--box-background-color);
+  color: var(--text-color);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.details-history-pill:hover {
+  transform: translateY(-1px);
+  background-color: var(--surface-hover, rgba(0, 0, 0, 0.05));
+}
+
+.details-history-pill.is-paid {
+  border-color: rgba(var(--success-color-rgb), 0.4);
+  background-color: rgba(var(--success-color-rgb), 0.1);
+  color: var(--success-color);
+}
+
+.details-history-pill.is-overdue {
+  border-color: rgba(239, 68, 68, 0.5);
+  background-color: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+}
+
+.details-history-pill.is-pending {
+  color: var(--text-muted);
+}
+
+.details-history-pill.is-current {
+  box-shadow: 0 0 0 2px rgba(var(--main-color-rgb), 0.35);
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .calendar-event-status-toggle {
+    width: 14px;
+    height: 14px;
+    font-size: 9px;
+  }
+
+  .calendar-filters {
+    gap: 6px;
+  }
+
+  .calendar-filter-chip {
+    font-size: 12px;
+    padding: 4px 10px;
+  }
+}
+
 @media (max-width: 420px) {
   .mobile-nav>a {
     font-size: 9px;

@@ -47,9 +47,13 @@ function get_upcoming_incomes($db, $userId, $limit)
     $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
     $result = $stmt->execute();
 
+    require_once __DIR__ . '/payment_history.php';
+    $historyMap = wallos_get_payment_history_map($db, $userId);
+    $incHistoryMap = $historyMap['income'] ?? [];
+
     $incomes = [];
     while ($result && ($row = $result->fetchArray(SQLITE3_ASSOC))) {
-        if (isIncomeReceived($row['paid_at'] ?? null, $row['cycle'], $row['frequency'], $row['next_payment'], $row['auto_renew'] ?? 1)) {
+        if (wallos_is_entity_paid_for_next_payment($row, 'income', $incHistoryMap[(int) $row['id']] ?? [])) {
             continue;
         }
         $incomes[] = $row;
@@ -81,9 +85,13 @@ function get_overdue_incomes($db, $userId)
     $stmt->bindValue(':userId', $userId, SQLITE3_INTEGER);
     $result = $stmt->execute();
 
+    require_once __DIR__ . '/payment_history.php';
+    $historyMap = wallos_get_payment_history_map($db, $userId);
+    $incHistoryMap = $historyMap['income'] ?? [];
+
     $overdue = [];
     while ($result && ($row = $result->fetchArray(SQLITE3_ASSOC))) {
-        if (!isIncomeReceived($row['paid_at'] ?? null, $row['cycle'], $row['frequency'], $row['next_payment'], $row['auto_renew'] ?? 0)) {
+        if (!wallos_is_entity_paid_for_next_payment($row, 'income', $incHistoryMap[(int) $row['id']] ?? [])) {
             $overdue[] = $row;
         }
     }
